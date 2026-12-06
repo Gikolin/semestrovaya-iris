@@ -24,6 +24,13 @@ def main() -> None:
         info = api.get("/model-info")
         info.raise_for_status()
         assert info.json()["model_version"] == "1.0.0"
+        assert info.json()["model_name"] == "Iris classifier"
+        assert info.json()["feature_types"] == {
+            "sepal_length": "float",
+            "sepal_width": "float",
+            "petal_length": "float",
+            "petal_width": "float",
+        }
     username = "smoke_" + secrets.token_hex(6)
     password = secrets.token_urlsafe(24)
     with httpx.Client(base_url=web_url, timeout=15, follow_redirects=True) as client:

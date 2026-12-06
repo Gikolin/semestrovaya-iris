@@ -87,8 +87,10 @@ class Prediction:
 
 @dataclass(frozen=True)
 class ModelInfo:
+    model_name: str
     model_version: str
     algorithm: str
     feature_names: tuple[str, ...]
+    feature_types: dict[str, str]
     classes: tuple[IrisClass, ...]
     training_samples: int

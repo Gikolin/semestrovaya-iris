@@ -4,11 +4,15 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-iris}
       POSTGRES_USER: ${POSTGRES_USER:-iris}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-iris-local-password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    entrypoint: ["/bin/sh", "/usr/local/bin/iris-db-entrypoint.sh"]
+    command: ["postgres"]
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - secrets_data:/run/iris-secrets
+      - ./docker/db-entrypoint.sh:/usr/local/bin/iris-db-entrypoint.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -37,12 +41,18 @@ services:
       context: .
       dockerfile: Dockerfile.flask
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-iris}:${POSTGRES_PASSWORD:-iris-local-password}@db:5432/${POSTGRES_DB:-iris}
-      SECRET_KEY: ${SECRET_KEY:-local-demo-secret-change-before-deployment}
+      POSTGRES_DB: ${POSTGRES_DB:-iris}
+      POSTGRES_USER: ${POSTGRES_USER:-iris}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      RUNTIME_SECRETS_DIR: /run/iris-secrets
+      SECRET_KEY: ${SECRET_KEY:-}
       ML_API_URL: http://fastapi:8000
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
     ports:
       - "127.0.0.1:5000:5000"
+    volumes:
+      - secrets_data:/run/iris-secrets
     depends_on:
       db:
         condition: service_healthy
@@ -58,3 +68,4 @@ services:
 volumes:
   postgres_data:
   model_data:
+  secrets_data:

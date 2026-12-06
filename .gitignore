@@ -18,3 +18,5 @@ uv.exe
 .tools/
 .cache/
 .pytest-tmp/
+/sem.pdf
+/Снимок экрана*.png

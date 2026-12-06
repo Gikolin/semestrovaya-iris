@@ -66,7 +66,15 @@ class FakeModel:
         return PredictionResult("setosa", 0.97, "1.0.0")
 
     def model_info(self) -> ModelInfo:
-        return ModelInfo("1.0.0", "test model", FEATURE_NAMES, IRIS_CLASSES, 150)
+        return ModelInfo(
+            model_name="Iris classifier",
+            model_version="1.0.0",
+            algorithm="test model",
+            feature_names=FEATURE_NAMES,
+            feature_types={name: "float" for name in FEATURE_NAMES},
+            classes=IRIS_CLASSES,
+            training_samples=150,
+        )
 
     def is_ready(self) -> bool:
         return self.ready

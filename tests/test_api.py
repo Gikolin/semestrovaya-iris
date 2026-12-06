@@ -19,9 +19,16 @@ def test_health_and_model_info(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "ok", "ready": True}
     response = client.get("/model-info")
     assert response.status_code == 200
+    assert response.json()["model_name"] == "Iris classifier"
     assert response.json()["model_version"] == "1.0.0"
     assert response.json()["classes"] == ["setosa", "versicolor", "virginica"]
     assert len(response.json()["feature_names"]) == 4
+    assert response.json()["feature_types"] == {
+        "sepal_length": "float",
+        "sepal_width": "float",
+        "petal_length": "float",
+        "petal_width": "float",
+    }
 
 
 def test_predict(client: TestClient) -> None:
@@ -91,6 +98,9 @@ def test_real_model_startup_and_reload(
         "petal_width": 0.2,
     }
     with TestClient(create_app()) as client:
+        assert client.get("/model-info").json()["feature_types"] == {
+            name: "float" for name in data
+        }
         response = client.post("/predict", json=data)
         assert response.status_code == 200
         assert response.json()["predicted_class"] == "setosa"

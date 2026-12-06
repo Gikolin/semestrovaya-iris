@@ -38,23 +38,34 @@ SQLAlchemy 2, Alembic, PostgreSQL 16, scikit-learn, httpx, pytest, Ruff и mypy.
 
 ## Запуск в Docker
 
-Нужны Docker Engine и Docker Compose v2 или новее.
+Нужны Git, Docker Engine и Docker Compose v2 или новее.
+Запустите Docker, затем в терминале выполните:
 
 ```sh
+git clone https://github.com/Gikolin/semestrovaya-iris.git
+cd semestrovaya-iris
 docker compose up -d --build
 ```
 
 Откройте <http://localhost:5000>. Документация API: <http://localhost:8000/docs>.
 При старте веб-контейнер применяет миграции, затем запускает Gunicorn. БД и API
 должны пройти healthcheck до запуска Flask. Данные и модель сохраняются в volumes.
-Создавать `.env` для локального демонстрационного запуска не требуется.
+Пароль БД и ключ сессий создаются случайно при первом запуске и сохраняются
+в отдельном volume `secrets_data`. В коде и образах готовых секретов нет.
+Создавать `.env` вручную не требуется.
+
+Первую сборку нужно выполнить с интернетом: Docker скачивает образы и зависимости.
+На другом компьютере достаточно повторить эти же команды. Python, uv и PostgreSQL
+отдельно устанавливать не нужно. Если папка уже склонирована, достаточно перейти
+в неё и выполнить `docker compose up -d --build`.
 
 ```sh
 docker compose logs -f
 docker compose down
 ```
 
-Команда `docker compose down -v` также удаляет БД и сохранённую модель.
+Команда `docker compose down -v` также удаляет БД, сохранённую модель и секреты.
+Для обычной остановки с сохранением данных используйте `docker compose down`.
 
 ## Настройки
 
@@ -65,19 +76,20 @@ docker compose down
 | --- | --- |
 | `POSTGRES_DB` | Имя БД в Compose, по умолчанию `iris` |
 | `POSTGRES_USER` | Пользователь БД в Compose, по умолчанию `iris` |
-| `POSTGRES_PASSWORD` | Пароль БД; демонстрационное значение задано в Compose |
+| `POSTGRES_PASSWORD` | Необязательный пароль при первой инициализации; пустое значение включает генерацию |
 | `POSTGRES_PORT` | Внешний порт БД, по умолчанию `15432`; внутри Docker — `5432` |
 | `DATABASE_URL` | SQLAlchemy URL для локальных миграций и Flask |
-| `SECRET_KEY` | Ключ подписи сессий Flask и CSRF |
+| `SECRET_KEY` | Ключ подписи сессий; в Docker пустое значение включает генерацию, при локальном запуске нужно задать |
 | `ML_API_URL` | Адрес FastAPI для локального запуска Flask |
 | `MODEL_DIR` | Каталог модели для локального FastAPI |
 | `SESSION_COOKIE_SECURE` | `true` для передачи cookie только по HTTPS |
 
-В Compose `DATABASE_URL` строится из `POSTGRES_*`, `ML_API_URL` указывает на
-`http://fastapi:8000`, а `MODEL_DIR` — на `/app/models`.
-Перед размещением в сети замените демонстрационные пароль и ключ сессий,
-настройте HTTPS и `SESSION_COOKIE_SECURE=true`. Спецсимволы в пароле БД следует
-кодировать для использования в URL. Опубликованные порты привязаны к localhost.
+В Compose `DATABASE_URL` формируется при старте из `POSTGRES_*` и сохранённого
+пароля, `ML_API_URL` указывает на `http://fastapi:8000`, а `MODEL_DIR` — на
+`/app/models`. После инициализации пароль хранится вместе с остальными секретами;
+его смена требует обновления пароля роли PostgreSQL, а не только изменения `.env`.
+Перед размещением в сети настройте HTTPS и `SESSION_COOKIE_SECURE=true`.
+Опубликованные порты привязаны к localhost.
 
 ## Локальный запуск
 
@@ -87,8 +99,14 @@ docker compose down
 uv sync --frozen
 ```
 
-Скопируйте `.env.example` в `.env`. Запустите PostgreSQL через
-`docker compose up -d db`, затем выполните:
+Скопируйте `.env.example` в `.env`. Для разработки в примере указан SQLite;
+основной запуск в Docker использует PostgreSQL. Сгенерируйте ключ:
+
+```sh
+uv run python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Запишите полученное значение в `SECRET_KEY` в `.env`, затем выполните:
 
 ```sh
 uv run alembic upgrade head
@@ -101,8 +119,7 @@ uv run uvicorn app.api.main:app --host 127.0.0.1 --port 8000
 uv run flask --app app.web.app:create_app run --host 127.0.0.1 --port 5000
 ```
 
-Для локальной работы без PostgreSQL можно задать в `.env`
-`DATABASE_URL=sqlite:///iris.db` и применить ту же миграцию.
+Для локального PostgreSQL задайте свой `DATABASE_URL`; порядок запуска тот же.
 
 ## Интерфейс и API
 
@@ -114,7 +131,9 @@ uv run flask --app app.web.app:create_app run --host 127.0.0.1 --port 5000
 - `POST /logout`: выход из аккаунта с CSRF-проверкой.
 
 FastAPI предоставляет `GET /health` (200 при готовой модели, иначе 503),
-`GET /model-info` и `POST /predict`. Неверные измерения возвращают 422.
+`GET /model-info` (название, версия, алгоритм, имена и типы признаков) и
+`POST /predict`. Все четыре признака имеют тип `float`.
+Неверные измерения возвращают 422.
 
 ```json
 {

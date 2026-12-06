@@ -65,11 +65,13 @@ class SklearnIrisModel:
 
     def model_info(self) -> ModelInfo:
         return ModelInfo(
-            MODEL_VERSION,
-            "StandardScaler + RandomForestClassifier",
-            FEATURE_NAMES,
-            IRIS_CLASSES,
-            150,
+            model_name="Iris classifier",
+            model_version=MODEL_VERSION,
+            algorithm="StandardScaler + RandomForestClassifier",
+            feature_names=FEATURE_NAMES,
+            feature_types={name: "float" for name in FEATURE_NAMES},
+            classes=IRIS_CLASSES,
+            training_samples=150,
         )
 
     def is_ready(self) -> bool:
