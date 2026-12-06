@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация — Классификатор ирисов{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <h1 class="h3 mb-3">Регистрация</h1>
+    <p class="text-secondary">Имя: 3–64 буквы, цифры или подчёркивания. Пароль: 8–128 символов.</p>
+    <form method="post">
+      {{ form.hidden_tag() }}
+      {{ field_control(form.username) }}
+      {{ field_control(form.password) }}
+      {{ form.submit(class_='btn btn-primary w-100') }}
+    </form>
+    <p class="mt-3 mb-0">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></p>
+  </div></div>
+</div></div>
+{% endblock %}

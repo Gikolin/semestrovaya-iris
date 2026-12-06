@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Предсказание — Классификатор ирисов{% endblock %}
+{% block content %}
+<h1 class="h2">Определение вида ириса</h1>
+<p class="text-secondary mb-4">Введите размеры чашелистика и лепестка в сантиметрах. Все значения должны быть больше нуля.</p>
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card shadow-sm"><div class="card-body p-4">
+    <form method="post">
+      {{ form.hidden_tag() }}
+      {{ field_control(form.sepal_length, true) }}
+      {{ field_control(form.sepal_width, true) }}
+      {{ field_control(form.petal_length, true) }}
+      {{ field_control(form.petal_width, true) }}
+      {{ form.submit(class_='btn btn-primary') }}
+    </form>
+  </div></div></div>
+  <div class="col-lg-6">
+    {% if prediction %}
+    <div class="card border-success"><div class="card-body p-4">
+      <h2 class="h4">Результат</h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-5">Вид ириса</dt><dd class="col-sm-7">{{ prediction.prediction.predicted_class }}</dd>
+        <dt class="col-sm-5">Уверенность</dt><dd class="col-sm-7">{{ '%.1f'|format(prediction.prediction.confidence * 100) }}%</dd>
+        <dt class="col-sm-5">Версия модели</dt><dd class="col-sm-7">{{ prediction.prediction.model_version }}</dd>
+      </dl>
+      <a href="{{ url_for('history') }}">Открыть историю</a>
+    </div></div>
+    {% else %}
+    <div class="card"><div class="card-body p-4">
+      <h2 class="h5">Три возможных вида</h2>
+      <p>setosa, versicolor и virginica.</p>
+      <p class="mb-0 text-secondary">Например: 5.1, 3.5, 1.4 и 0.2 см. Результат сохранится в вашей истории.</p>
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

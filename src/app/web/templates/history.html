@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}История — Классификатор ирисов{% endblock %}
+{% block content %}
+<h1 class="h2 mb-4">История предсказаний</h1>
+{% if predictions %}
+<div class="table-responsive bg-white border rounded">
+<table class="table table-striped mb-0">
+  <thead><tr>
+    <th>Дата (UTC)</th><th>Длина чашелистика</th><th>Ширина чашелистика</th>
+    <th>Длина лепестка</th><th>Ширина лепестка</th><th>Вид</th><th>Уверенность</th><th>Версия</th>
+  </tr></thead>
+  <tbody>{% for item in predictions %}<tr>
+    <td class="text-nowrap">{{ item.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+    <td>{{ item.input_data.sepal_length }}</td><td>{{ item.input_data.sepal_width }}</td>
+    <td>{{ item.input_data.petal_length }}</td><td>{{ item.input_data.petal_width }}</td>
+    <td>{{ item.prediction.predicted_class }}</td><td>{{ '%.1f'|format(item.prediction.confidence * 100) }}%</td>
+    <td>{{ item.prediction.model_version }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+</div>
+<p class="text-secondary mt-2">Размеры указаны в сантиметрах.</p>
+{% else %}
+<div class="card"><div class="card-body p-4">
+  <p>У вас пока нет сохранённых предсказаний.</p>
+  <a class="btn btn-primary" href="{{ url_for('predict') }}">Сделать предсказание</a>
+</div></div>
+{% endif %}
+{% endblock %}
